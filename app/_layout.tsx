@@ -1,24 +1,42 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+// /src/app/_layout.tsx
+import { Inter_400Regular, Inter_600SemiBold, useFonts } from '@expo-google-fonts/inter';
+import { Stack, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import FloatingNavBar from '../components/FloatingNavBar';
+import useStore from '../lib/store';
+import { ThemeProvider } from '../lib/theme';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold });
+  const { isReady, init, authenticated } = useStore();
+  const segments = useSegments();
+
+  useEffect(() => {
+    init();
+  }, []);
+
+  useEffect(() => {
+    if (fontsLoaded && isReady) SplashScreen.hideAsync();
+  }, [fontsLoaded, isReady]);
+
+  if (!fontsLoaded || !isReady) return null;
+
+  // Show nav bar only in app routes (not auth) - always show when authenticated
+  const showNavBar = segments[0] === '(app)' && authenticated;
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <View style={{ flex: 1 }}>
+          <Stack screenOptions={{ headerShown: false }} />
+          {showNavBar && <FloatingNavBar />}
+        </View>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
